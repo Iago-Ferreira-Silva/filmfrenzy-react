@@ -149,7 +149,7 @@ Endpoints utilizados:
 ## 🌐 Projeto Online
 
 <p>
-  🔗 <a href="https://filmfrenzy-react-6yb3.vercel.app/" target="_blank"><strong>Acesse o projeto aqui</strong></a>
+  🔗 <a href="https://filmfrenzy-react.vercel.app/" target="_blank"><strong>Acesse o projeto aqui</strong></a>
 </p>
 
 ***
