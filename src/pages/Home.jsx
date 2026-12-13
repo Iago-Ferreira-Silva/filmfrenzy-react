@@ -9,22 +9,31 @@ const apiKey = import.meta.env.VITE_API_KEY;
 const Home = () => {
   const [topMovies, setTopMovies] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const getTopRatedMovies = async (url) => {
-    try {
-      const res = await fetch(url);
-      const data = await res.json();
-      setTopMovies(data.results);
-    } catch (error) {
-      console.error("Erro ao buscar filmes:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const topRatedUrl = `${moviesURL}top_rated?${apiKey}&language=pt-BR`;
-    getTopRatedMovies(topRatedUrl);
+    const controller = new AbortController();
+
+    const loadTopMovies = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const topRatedUrl = `${moviesURL}top_rated?${apiKey}&language=pt-BR`;
+        const res = await fetch(topRatedUrl, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+        const data = await res.json();
+        setTopMovies(Array.isArray(data.results) ? data.results : []);
+      } catch (requestError) {
+        if (requestError.name !== "AbortError") {
+          setError("Não foi possível carregar os filmes.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    loadTopMovies();
+    return () => controller.abort();
   }, []);
 
   return (
@@ -32,6 +41,7 @@ const Home = () => {
       <h2 className="mb-4 text-center fw-bold text-info">Filmes Mais Bem Avaliados:</h2>
 
       {loading && <p className="text-center">Carregando filmes...</p>}
+      {error && <p className="text-center text-danger">{error}</p>}
 
       <Row>
         {topMovies.length > 0 &&

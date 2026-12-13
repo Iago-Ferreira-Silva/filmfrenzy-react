@@ -11,12 +11,12 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
 
     try {
-      login(email, password);
+      await login(email, password);
       navigate("/");
     } catch (err) {
       setError(err.message);
@@ -35,6 +35,8 @@ const Login = () => {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="email"
         />
 
         <input
@@ -42,6 +44,8 @@ const Login = () => {
           placeholder="Senha"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
+          autoComplete="current-password"
         />
 
         <button type="submit">Login</button>

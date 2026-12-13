@@ -17,15 +17,10 @@ const apiKey = import.meta.env.VITE_API_KEY;
 const Movie = () => {
   const { id } = useParams();
   const [movie, setMovie] = useState(null);
-
-  const getMovie = async (url) => {
-    const res = await fetch(url);
-    const data = await res.json();
-    console.log(data);
-    setMovie(data);
-  };
+  const [error, setError] = useState("");
 
   const formatCurrency = (number) => {
+    if (!Number.isFinite(number)) return "Não informado";
     return number.toLocaleString("en-US", {
       style: "currency",
       currency: "USD",
@@ -33,12 +28,31 @@ const Movie = () => {
   };
 
   useEffect(() => {
-    const movieUrl = `${moviesURL}${id}?${apiKey}&language=pt-BR`;
-    getMovie(movieUrl);
-  }, []);
+    const controller = new AbortController();
+
+    const loadMovie = async () => {
+      try {
+        setMovie(null);
+        setError("");
+        const movieUrl = `${moviesURL}${id}?${apiKey}&language=pt-BR`;
+        const res = await fetch(movieUrl, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+        const data = await res.json();
+        setMovie(data);
+      } catch (requestError) {
+        if (requestError.name !== "AbortError") {
+          setError("Não foi possível carregar os detalhes do filme.");
+        }
+      }
+    };
+
+    loadMovie();
+    return () => controller.abort();
+  }, [id]);
 
   return (
     <div className="movie-page">
+      {error && <p className="text-center text-danger">{error}</p>}
       {movie && (
         <>
           <MovieCard movie={movie} showLink={false} />

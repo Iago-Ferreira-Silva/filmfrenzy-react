@@ -1,17 +1,15 @@
 import { useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import AuthContext from "../context/AuthContext";
 import MovieCard from "../components/MovieCard.jsx";
 import { Container, Row, Col } from "react-bootstrap";
 
 const Favorites = () => {
-  const { user, getFavorites, toggleFavorite } = useContext(AuthContext);
-  const navigate = useNavigate();
+  const { user, getFavorites } = useContext(AuthContext);
 
   // Verifica se o usuário está logado
   if (!user) {
-    navigate("/login");
-    return null; // Se não estiver logado, redireciona para a tela de login
+    return <Navigate to="/login" replace />;
   }
 
   const favorites = getFavorites();

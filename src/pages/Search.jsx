@@ -11,27 +11,42 @@ const Search = () => {
 
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const query = searchParams.get("q");
 
-  const getSearchedMovies = async (url) => {
-    try {
-      const res = await fetch(url);
-      const data = await res.json();
-      setMovies(data.results);
-    } catch (error) {
-      console.error("Erro ao buscar filmes:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (!query) return;
-    setLoading(true);
-    const searchWithQueryURL = `${searchURL}?${apiKey}&query=${encodeURIComponent(
-      query
-    )}&language=pt-BR`;
-    getSearchedMovies(searchWithQueryURL);
+    if (!query?.trim()) {
+      setLoading(false);
+      setMovies([]);
+      setError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    const loadMovies = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const searchWithQueryURL = `${searchURL}?${apiKey}&query=${encodeURIComponent(
+          query.trim()
+        )}&language=pt-BR`;
+        const res = await fetch(searchWithQueryURL, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+        const data = await res.json();
+        setMovies(Array.isArray(data.results) ? data.results : []);
+      } catch (requestError) {
+        if (requestError.name !== "AbortError") {
+          setError("Não foi possível realizar a busca.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    loadMovies();
+    return () => controller.abort();
   }, [query]);
 
   return (
@@ -41,6 +56,7 @@ const Search = () => {
       </h2>
 
       {loading && <p className="text-center text-white">Carregando filmes...</p>}
+      {error && <p className="text-center text-danger">{error}</p>}
 
       {!loading && movies.length === 0 && (
         <p className="text-center text-white">Nenhum resultado encontrado.</p>

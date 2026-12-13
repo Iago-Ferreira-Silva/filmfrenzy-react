@@ -1,62 +1,94 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState } from "react";
 
 const AuthContext = createContext();
 
+const readJson = (key, fallback) => {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const normalizeEmail = (email) => email.trim().toLowerCase();
+
+const hashPassword = async (password) => {
+  const bytes = new TextEncoder().encode(password);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-
-  /* =====================
-     SESSÃO DO USUÁRIO
-  ====================== */
-
-  useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("user"));
-    if (storedUser) {
-      setUser(storedUser);
-    }
-  }, []);
+  const [user, setUser] = useState(() => readJson("user", null));
+  const [favorites, setFavorites] = useState(() => {
+    const storedUser = readJson("user", null);
+    return storedUser
+      ? readJson(`favorites_${storedUser.email}`, [])
+      : [];
+  });
 
   const getUsers = () => {
-    return JSON.parse(localStorage.getItem("users")) || [];
+    const users = readJson("users", []);
+    return Array.isArray(users) ? users : [];
   };
 
   const saveUsers = (users) => {
     localStorage.setItem("users", JSON.stringify(users));
   };
 
-  const register = (email, password) => {
+  const register = async (email, password) => {
+    const normalizedEmail = normalizeEmail(email);
     const users = getUsers();
 
-    const userExists = users.find((u) => u.email === email);
+    const userExists = users.find((u) => u.email === normalizedEmail);
     if (userExists) {
       throw new Error("Usuário já cadastrado");
     }
 
-    const newUser = { email, password };
+    const passwordHash = await hashPassword(password);
+    const newUser = { email: normalizedEmail, passwordHash };
     users.push(newUser);
     saveUsers(users);
 
-    setUser({ email });
-    localStorage.setItem("user", JSON.stringify({ email }));
+    const nextUser = { email: normalizedEmail };
+    setUser(nextUser);
+    setFavorites([]);
+    localStorage.setItem("user", JSON.stringify(nextUser));
   };
 
-  const login = (email, password) => {
+  const login = async (email, password) => {
+    const normalizedEmail = normalizeEmail(email);
     const users = getUsers();
+    const passwordHash = await hashPassword(password);
 
     const validUser = users.find(
-      (u) => u.email === email && u.password === password
+      (u) =>
+        u.email === normalizedEmail &&
+        (u.passwordHash === passwordHash || u.password === password)
     );
 
     if (!validUser) {
       throw new Error("Email ou senha inválidos");
     }
 
-    setUser({ email });
-    localStorage.setItem("user", JSON.stringify({ email }));
+    if (validUser.password !== undefined) {
+      validUser.passwordHash = passwordHash;
+      delete validUser.password;
+      saveUsers(users);
+    }
+
+    const nextUser = { email: normalizedEmail };
+    setUser(nextUser);
+    setFavorites(readJson(`favorites_${normalizedEmail}`, []));
+    localStorage.setItem("user", JSON.stringify(nextUser));
   };
 
   const logout = () => {
     setUser(null);
+    setFavorites([]);
     localStorage.removeItem("user");
   };
 
@@ -64,18 +96,14 @@ export const AuthProvider = ({ children }) => {
 
   const getFavorites = () => {
     if (!user) return [];
-    return (
-      JSON.parse(localStorage.getItem(getFavoritesKey(user.email))) || []
-    );
+    return favorites;
   };
 
   const toggleFavorite = (movie) => {
     if (!user) return;
 
     const key = getFavoritesKey(user.email);
-    const favorites = getFavorites();
-
-    const exists = favorites.find((fav) => fav.id === movie.id);
+    const exists = favorites.some((fav) => fav.id === movie.id);
 
     let updatedFavorites;
 
@@ -95,6 +123,7 @@ export const AuthProvider = ({ children }) => {
       ];
     }
 
+    setFavorites(updatedFavorites);
     localStorage.setItem(key, JSON.stringify(updatedFavorites));
   };
 

@@ -20,8 +20,9 @@ const Navbar = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!search) return;
-    navigate(`/search?q=${search}`, { replace: true });
+    const query = search.trim();
+    if (!query) return;
+    navigate(`/search?q=${encodeURIComponent(query)}`, { replace: true });
     setSearch("");
   };
 

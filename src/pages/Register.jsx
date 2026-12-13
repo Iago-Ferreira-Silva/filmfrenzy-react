@@ -12,7 +12,7 @@ const Register = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -22,7 +22,7 @@ const Register = () => {
     }
 
     try {
-      register(email, password);
+      await register(email, password);
       navigate("/");
     } catch (err) {
       setError(err.message);
@@ -41,6 +41,8 @@ const Register = () => {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="email"
         />
 
         <input
@@ -48,6 +50,9 @@ const Register = () => {
           placeholder="Senha"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={6}
+          autoComplete="new-password"
         />
 
         <input
@@ -55,6 +60,9 @@ const Register = () => {
           placeholder="Confirmar senha"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+          minLength={6}
+          autoComplete="new-password"
         />
 
         <button type="submit">Cadastrar</button>
